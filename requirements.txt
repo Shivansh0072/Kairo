@@ -10,3 +10,6 @@ screen-brightness-control>=0.23.0
 # Voice Output (natural neural TTS + offline fallback)
 edge-tts>=6.1.12
 pyttsx3>=2.90
+
+# Phase 2: AI Brain (Gemini API with Interactions + function calling)
+google-genai>=3.8.0

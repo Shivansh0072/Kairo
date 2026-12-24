@@ -264,3 +264,32 @@ def lock_screen() -> str:
     """Lock the Windows workstation."""
     ctypes.windll.user32.LockWorkStation()
     return "Locking your laptop."
+
+
+def list_open_windows() -> str:
+    """Return titles of currently visible open windows."""
+    titles: list[str] = []
+    seen: set[str] = set()
+    for win in gw.getAllWindows():
+        title = (win.title or "").strip()
+        if not title or title in seen:
+            continue
+        seen.add(title)
+        titles.append(title[:60])
+    if not titles:
+        return "No titled windows are currently open."
+    return "Open windows: " + "; ".join(titles[:20])
+
+
+def get_system_status() -> str:
+    """Return current time, battery level, CPU usage, and memory usage."""
+    now = datetime.now().strftime("%A, %B %d, %Y at %I:%M %p")
+    cpu = psutil.cpu_percent(interval=0.2)
+    mem = psutil.virtual_memory().percent
+    parts = [f"Time: {now}", f"CPU: {cpu:.0f}%", f"RAM: {mem:.0f}%"]
+
+    battery = psutil.sensors_battery()
+    if battery is not None:
+        state = "charging" if battery.power_plugged else "on battery"
+        parts.append(f"Battery: {battery.percent:.0f}% ({state})")
+    return " | ".join(parts)

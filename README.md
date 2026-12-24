@@ -22,7 +22,9 @@ Kairo/
 │   ├── actions/
 │   │   ├── system_control.py    # OS control: apps, windows, tabs, volume, settings, mouse/keys
 │   │   └── router.py            # Phase 1 command router
-│   └── brain/                   # Phase 2: LLM + function calling
+│   └── brain/
+│       ├── assistant.py         # Phase 2: Gemini Interactions API brain + memory
+│       └── tools.py             # Tool declarations mapping OS actions for Gemini
 ├── .env.example                 # Template for local settings & API keys
 ├── .gitignore
 ├── requirements.txt
@@ -38,8 +40,10 @@ Kairo/
   - Open/close apps, minimize/maximize/focus/close windows
   - Browser tabs & quick search, Windows Settings shortcuts
   - Volume, brightness, typing, hotkeys, screenshots, lock screen
-- [ ] **Phase 2 — Smart AI Brain**
-  - Connect an LLM with function calling so Kairo understands natural sentences and multi-step requests
+- [x] **Phase 2 — Smart AI Brain**
+  - Gemini API (`google-genai` Interactions API) with stateful memory and function calling
+  - Multi-step natural language commands + system status (`battery`, `CPU`, `RAM`, open windows)
+  - Automatic fallback to Phase 1 router if `GEMINI_API_KEY` is not set
 - [ ] **Phase 3 — Hands-Free Voice & HUD**
   - Speech-to-text (`faster-whisper`) + wake word (`openWakeWord`: *"Hey Kairo"*)
   - Floating always-on-top status orb (Listening / Thinking / Acting / Speaking)
@@ -63,11 +67,12 @@ Kairo/
    pip install -r requirements.txt
    ```
 
-3. **Configure settings (optional):**
+3. **Configure settings & AI Brain:**
    ```powershell
    Copy-Item .env.example .env
    ```
-   Edit `.env` to change your greeting name or voice (`en-GB-RyanNeural` is a crisp JARVIS-style default).
+   - Add your free key from [Google AI Studio](https://aistudio.google.com/) as `GEMINI_API_KEY=...` inside `.env` to unlock the Phase 2 AI Brain.
+   - Optional: customize your greeting name (`KAIRO_USER_NAME`), voice (`en-GB-RyanNeural` or `en-GB-ThomasNeural`), rate (`-12%`), and pitch (`-6Hz`).
 
 4. **Run Kairo:**
    ```powershell

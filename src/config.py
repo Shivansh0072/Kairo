@@ -23,6 +23,10 @@ VOICE_NAME: str = os.getenv("KAIRO_VOICE", "en-GB-RyanNeural").strip()
 VOICE_RATE: str = os.getenv("KAIRO_VOICE_RATE", "-12%").strip()
 VOICE_PITCH: str = os.getenv("KAIRO_VOICE_PITCH", "-6Hz").strip()
 
+# Phase 2: Gemini AI Brain settings
+GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "").strip()
+GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-4-hydrogen").strip() or "gemini-4-hydrogen"
+
 # Friendly app name -> launch command / executable
 APP_ALIASES: dict[str, str] = {
     "chrome": "chrome",

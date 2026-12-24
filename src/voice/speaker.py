@@ -48,7 +48,7 @@ def _speak_edge(text: str) -> None:
         tempfile.gettempdir(), f"kairo_{uuid.uuid4().hex[:8]}.mp3"
     )
     try:
-        asyncio.run(_synthesize_edge_tts(text, temp_path))
+        asyncio.run(asyncio.wait_for(_synthesize_edge_tts(text, temp_path), timeout=15.0))
         _play_mp3_windows(temp_path)
     finally:
         if os.path.exists(temp_path):
@@ -70,7 +70,7 @@ def _speak_offline(text: str) -> None:
 
 def speak(text: str) -> None:
     """Print and optionally speak a response."""
-    print(f"Kairo: {text}")
+    print(f"Kairo: {text}", flush=True)
     if not config.SPEAK_ENABLED or not text.strip():
         return
 
