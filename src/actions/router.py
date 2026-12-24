@@ -9,7 +9,65 @@ from __future__ import annotations
 
 import re
 
+from src import config
 from src.actions import system_control as sysctl
+
+_MULTI_STEP_MARKERS = (" and ", " then ", " also ", ",", "?")
+
+
+def try_fast_command(raw_input: str) -> str | None:
+    """Execute unambiguous single-step commands locally in <0.1s (bypassing LLM).
+
+    Returns the spoken response string if matched, or None to fall through to Gemini.
+    """
+    text = raw_input.strip()
+    if not text:
+        return None
+
+    lower = text.lower().strip(".! ")
+    if any(marker in lower for marker in _MULTI_STEP_MARKERS):
+        return None
+
+    if lower in {"new tab", "open tab"}:
+        return sysctl.open_url("")
+    if lower in {"close tab"}:
+        return sysctl.close_tab()
+    if lower in {"next tab", "switch tab"}:
+        return sysctl.switch_tab()
+    if lower in {"mute", "unmute", "toggle mute"}:
+        return sysctl.toggle_mute()
+    if lower in {"volume up", "louder", "increase volume"}:
+        return sysctl.change_volume(10)
+    if lower in {"volume down", "quieter", "decrease volume"}:
+        return sysctl.change_volume(-10)
+    if lower in {"desktop", "show desktop"}:
+        return sysctl.show_desktop()
+    if lower in {"screenshot", "take a screenshot", "take screenshot"}:
+        return sysctl.take_screenshot()
+    if lower in {"minimize", "maximize", "restore"}:
+        return sysctl.window_action(lower)
+
+    vol_match = re.match(r"^(?:set )?volume(?: to)?\s+(\d{1,3})%?$", lower)
+    if vol_match:
+        return sysctl.set_volume(int(vol_match.group(1)))
+
+    bri_match = re.match(r"^(?:set )?brightness(?: to)?\s+(\d{1,3})%?$", lower)
+    if bri_match:
+        return sysctl.set_brightness(int(bri_match.group(1)))
+
+    if lower in {"settings", "open settings"}:
+        return sysctl.open_settings("home")
+    if lower.startswith(("open settings ", "settings ")):
+        section = lower.removeprefix("open settings ").removeprefix("settings ").strip()
+        if section in config.SETTINGS_URIS:
+            return sysctl.open_settings(section)
+
+    if lower.startswith("open "):
+        app = lower.removeprefix("open ").strip()
+        if app in config.APP_ALIASES:
+            return sysctl.open_app(app)
+
+    return None
 
 HELP_TEXT = """Available Phase 1 commands:
   open <app>                Open an app (chrome, vscode, notepad, spotify, etc.)
@@ -32,7 +90,7 @@ HELP_TEXT = """Available Phase 1 commands:
   desktop                   Show the desktop
   lock                      Lock Windows
   help                      Show this command list
-  exit / quit               Close Kairo"""
+  exit / quit               Close Jarvis"""
 
 
 def handle_command(raw_input: str) -> tuple[bool, str]:
@@ -43,7 +101,7 @@ def handle_command(raw_input: str) -> tuple[bool, str]:
 
     lower = text.lower()
 
-    if lower in {"exit", "quit", "bye", "goodbye", "shutdown kairo"}:
+    if lower in {"exit", "quit", "bye", "goodbye", "shutdown jarvis", "shutdown kairo"}:
         return False, "Standing by. Call me whenever you need me."
 
     if lower in {"help", "commands", "?"}:

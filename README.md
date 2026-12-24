@@ -1,8 +1,8 @@
-# Kairo
+# Jarvis
 
-A modern, hands-free AI desktop assistant for Windows — inspired by JARVIS.
+A modern, hands-free AI desktop assistant for Windows — inspired by Iron Man's JARVIS.
 
-Kairo combines voice interaction, an LLM reasoning brain (tool calling), and native Windows automation so you can control apps, tabs, windows, settings, typing, and clicking effortlessly with natural speech responses.
+Jarvis combines voice interaction, an LLM reasoning brain (tool calling), and native Windows automation so you can control apps, tabs, windows, settings, typing, and clicking effortlessly with natural speech responses.
 
 ---
 
@@ -18,6 +18,7 @@ Kairo/
 │   ├── main.py                  # Entry point & interactive loop
 │   ├── config.py                # Settings, app aliases, ms-settings URIs
 │   ├── voice/
+│   │   ├── listener.py          # Phase 3: Mic VAD + wake word ('Hey Jarvis') + STT
 │   │   └── speaker.py           # Neural TTS (edge-tts) + offline fallback (pyttsx3)
 │   ├── actions/
 │   │   ├── system_control.py    # OS control: apps, windows, tabs, volume, settings, mouse/keys
@@ -44,11 +45,12 @@ Kairo/
   - Gemini API (`google-genai` Interactions API) with stateful memory and function calling
   - Multi-step natural language commands + system status (`battery`, `CPU`, `RAM`, open windows)
   - Automatic fallback to Phase 1 router if `GEMINI_API_KEY` is not set
-- [ ] **Phase 3 — Hands-Free Voice & HUD**
-  - Speech-to-text (`faster-whisper`) + wake word (`openWakeWord`: *"Hey Kairo"*)
-  - Floating always-on-top status orb (Listening / Thinking / Acting / Speaking)
-- [ ] **Phase 4 — Vision & Deep Automation**
-  - Screen capture + vision model clicking for unfamiliar apps
+- [x] **Phase 3 — Hands-Free Voice Input**
+  - Auto-calibrated microphone listener (`sounddevice` + `SpeechRecognition`)
+  - Continuous wake-word mode (*"Hey Jarvis ..."*), Push-to-Talk (`--ptt`), and Text mode (`--text`)
+- [ ] **Phase 4 — HUD, Vision & Deep Automation**
+  - Floating always-on-top status orb (Idle / Listening / Thinking / Speaking)
+  - Screen capture + Gemini vision clicking for unfamiliar apps
   - `pywinauto` UI Automation & `playwright` browser control
 
 ---
@@ -74,9 +76,11 @@ Kairo/
    - Add your free key from [Google AI Studio](https://aistudio.google.com/) as `GEMINI_API_KEY=...` inside `.env` to unlock the Phase 2 AI Brain.
    - Optional: customize your greeting name (`KAIRO_USER_NAME`), voice (`en-GB-RyanNeural` or `en-GB-ThomasNeural`), rate (`-12%`), and pitch (`-6Hz`).
 
-4. **Run Kairo:**
+4. **Run Jarvis:**
    ```powershell
-   python -m src.main
+   python -m src.main         # Hands-free wake-word mode ("Hey Jarvis ...")
+   python -m src.main --ptt   # Push-to-talk (press Enter to speak)
+   python -m src.main --text  # Typed text mode
    ```
 
 ---

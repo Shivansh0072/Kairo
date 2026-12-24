@@ -27,6 +27,14 @@ VOICE_PITCH: str = os.getenv("KAIRO_VOICE_PITCH", "-6Hz").strip()
 GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "").strip()
 GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-4-hydrogen").strip() or "gemini-4-hydrogen"
 
+# Phase 3: Hands-free voice input settings
+STT_LANGUAGE: str = os.getenv("KAIRO_STT_LANGUAGE", "en-IN").strip() or "en-IN"
+MIC_DEVICE: str = os.getenv("KAIRO_MIC_DEVICE", "").strip()
+try:
+    MIC_THRESHOLD: float = float(os.getenv("KAIRO_MIC_THRESHOLD", "0").strip() or "0")
+except ValueError:
+    MIC_THRESHOLD = 0.0
+
 # Friendly app name -> launch command / executable
 APP_ALIASES: dict[str, str] = {
     "chrome": "chrome",

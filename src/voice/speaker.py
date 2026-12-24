@@ -70,7 +70,7 @@ def _speak_offline(text: str) -> None:
 
 def speak(text: str) -> None:
     """Print and optionally speak a response."""
-    print(f"Kairo: {text}", flush=True)
+    print(f"Jarvis: {text}", flush=True)
     if not config.SPEAK_ENABLED or not text.strip():
         return
 
