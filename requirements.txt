@@ -1,0 +1,12 @@
+# Core Phase 1 dependencies (Windows)
+python-dotenv>=1.0.0
+pyautogui>=0.9.54
+pygetwindow>=0.0.9
+psutil>=5.9.0
+pycaw>=20240210
+comtypes>=1.4.0
+screen-brightness-control>=0.23.0
+
+# Voice Output (natural neural TTS + offline fallback)
+edge-tts>=6.1.12
+pyttsx3>=2.90
