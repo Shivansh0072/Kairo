@@ -29,7 +29,16 @@ EXIT_PHRASES = {
     "shut down jarvis",
     "goodbye jarvis",
 }
-CANCEL_PHRASES = {"cancel", "never mind", "nevermind", "nothing", "go to sleep"}
+SLEEP_PHRASES = {
+    "go to sleep",
+    "sleep",
+    "stand by",
+    "standby",
+    "stop listening",
+    "mute mic",
+    "pause listening",
+}
+CANCEL_PHRASES = {"cancel", "never mind", "nevermind", "nothing"}
 RESET_PHRASES = {"reset", "new chat", "clear memory"}
 
 
@@ -89,13 +98,13 @@ def _dispatch(user_text: str, brain) -> bool:
         if brain is not None:
             print(
                 "Talk naturally! Examples:\n"
-                "  'Hey Jarvis, how is my battery and CPU right now?'\n"
-                "  'Hey Jarvis, lower the volume to 25 and open VS Code'\n"
-                "  'Hey Jarvis, search YouTube for lo-fi coding music'\n"
-                "  'Hey Jarvis, open Bluetooth settings'\n"
+                "  'Jarvis, how is my battery and CPU right now?'\n"
+                "  'Jarvis, lower the volume to 25 and open VS Code'\n"
+                "  'Jarvis, search YouTube for lo-fi coding music'\n"
+                "  'Jarvis, open Bluetooth settings'\n"
                 "Say 'shutdown jarvis' (or press Ctrl+C) to quit."
             )
-            speak("Just say Hey Jarvis followed by what you need.")
+            speak("Just say Jarvis followed by what you need.")
         else:
             _, response = handle_command(cleaned)
             if response:
@@ -120,34 +129,60 @@ def _dispatch(user_text: str, brain) -> bool:
     return keep_running
 
 
-def _run_handsfree(brain, listener) -> None:
-    """Continuously listen for the 'Hey Kairo' wake word."""
+def _run_handsfree(brain, listener, require_wake: bool = False) -> None:
+    """Hands-free voice loop.
+
+    By default starts in active listening mode so Jarvis reacts to every command
+    immediately without repeating the wake word. Say 'go to sleep' / 'stand by'
+    to pause, and 'Jarvis' to wake back up. Pass --wake to always require 'Jarvis'.
+    """
     from src.voice.listener import extract_wake_command
 
-    print("Mode: Hands-Free Voice  |  Say 'Hey Jarvis ...'  |  Press Ctrl+C to quit\n", flush=True)
+    active = not require_wake
+    if active:
+        print(
+            "Mode: Continuous Voice  |  Speak directly (say 'go to sleep' to pause, 'shutdown jarvis' to quit)\n",
+            flush=True,
+        )
+    else:
+        print("Mode: Wake-Word Voice  |  Say 'Jarvis ...'  |  Press Ctrl+C to quit\n", flush=True)
+
     speak(f"Online and listening, {config.USER_NAME}.")
 
     while True:
         try:
-            print("  [listening for 'Hey Jarvis'...]", flush=True)
+            prompt_label = "  [listening...]" if active else "  [sleeping — say 'Jarvis' to wake]"
+            print(prompt_label, flush=True)
             heard = listener.listen_once()
             if not heard:
                 continue
 
-            detected, command = extract_wake_command(heard)
-            if not detected:
-                print(f"  [heard] {heard}  (say 'Hey Jarvis ...' to trigger)", flush=True)
-                continue
+            detected, stripped = extract_wake_command(heard)
 
-            if not command:
-                speak(f"Yes, {config.USER_NAME}?")
-                print("  [listening for command...]", flush=True)
-                command = listener.listen_once(max_wait_seconds=8.0, timeout_hint=True)
+            if not active:
+                if not detected:
+                    print(f"  [heard] {heard}  (sleeping — say 'Jarvis' to wake)", flush=True)
+                    continue
+                active = True
+                command = stripped
                 if not command:
+                    speak(f"Yes, {config.USER_NAME}?")
+                    continue
+            else:
+                command = stripped if detected else heard
+                if not command:
+                    speak(f"Yes, {config.USER_NAME}?")
                     continue
 
+            lower_cmd = command.lower().strip(".,!? ")
             print(f"\nYou: {command}", flush=True)
-            if command.lower().strip(".,!? ") in CANCEL_PHRASES:
+
+            if lower_cmd in SLEEP_PHRASES:
+                active = False
+                speak("Standing by. Say Jarvis when you need me.")
+                continue
+
+            if lower_cmd in CANCEL_PHRASES:
                 speak("Very well.")
                 continue
 
@@ -218,6 +253,11 @@ def main() -> None:
         action="store_true",
         help="Run in push-to-talk mode (press Enter to speak).",
     )
+    mode_group.add_argument(
+        "--wake",
+        action="store_true",
+        help="Require saying 'Jarvis' before every command.",
+    )
     parser.add_argument(
         "--list-mics",
         action="store_true",
@@ -255,7 +295,7 @@ def main() -> None:
     if args.ptt:
         _run_ptt(brain, listener)
     else:
-        _run_handsfree(brain, listener)
+        _run_handsfree(brain, listener, require_wake=args.wake)
 
 
 if __name__ == "__main__":

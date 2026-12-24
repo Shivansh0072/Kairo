@@ -199,7 +199,46 @@ def search_web(query: str) -> str:
     """Search Google in a new browser tab."""
     encoded = urllib.parse.quote_plus(query.strip())
     webbrowser.open_new_tab(f"https://www.google.com/search?q={encoded}")
-    return f"Searching for {query}."
+    return f"Searching Google for {query}."
+
+
+def search_youtube(query: str) -> str:
+    """Search YouTube directly in a new browser tab."""
+    encoded = urllib.parse.quote_plus(query.strip())
+    webbrowser.open_new_tab(f"https://www.youtube.com/results?search_query={encoded}")
+    return f"Searching YouTube for {query}."
+
+
+def scroll_page(direction: str = "down", clicks: int = 5) -> str:
+    """Scroll the active window up or down."""
+    d = direction.strip().lower()
+    amount = abs(int(clicks)) * 120
+    if d == "up":
+        pyautogui.scroll(amount)
+        return "Scrolled up."
+    if d == "top":
+        pyautogui.hotkey("ctrl", "home")
+        return "Scrolled to the top."
+    if d == "bottom":
+        pyautogui.hotkey("ctrl", "end")
+        return "Scrolled to the bottom."
+    pyautogui.scroll(-amount)
+    return "Scrolled down."
+
+
+def media_control(action: str) -> str:
+    """Send Windows media playback keys (play/pause, next, previous)."""
+    a = action.strip().lower()
+    if a in {"play", "pause", "toggle", "playpause", "resume"}:
+        pyautogui.press("playpause")
+        return "Toggled playback."
+    if a in {"next", "skip", "next track"}:
+        pyautogui.press("nexttrack")
+        return "Skipped to the next track."
+    if a in {"prev", "previous", "back", "previous track"}:
+        pyautogui.press("prevtrack")
+        return "Went to the previous track."
+    return f"Unknown media action: {action}."
 
 
 def close_tab() -> str:

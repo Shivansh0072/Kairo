@@ -26,6 +26,7 @@ def _build_system_instruction() -> str:
         "Action rules:\n"
         "- When the user asks to control the laptop, call the appropriate tool(s). "
         "You may chain multiple tool calls in a single request (for example, setting up a workspace).\n"
+        "- For 'open YouTube and search for X' or searching a YouTube channel/video, call ONLY search_youtube(query=X) — do NOT also open YouTube separately or search Google.\n"
         "- Report honestly if a tool fails or isn't supported on this device.\n"
         "- Never claim you performed an action unless you actually called the tool for it.\n"
         "- If asked to answer a general question that needs no laptop action, just answer briefly."

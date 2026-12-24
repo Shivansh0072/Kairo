@@ -17,18 +17,23 @@ from src import config
 
 SAMPLE_RATE = 16_000
 CHANNELS = 1
-CHUNK_SECONDS = 0.1
+CHUNK_SECONDS = 0.05
 BLOCK_SIZE = int(SAMPLE_RATE * CHUNK_SECONDS)
 
 # Phonetic spellings Google STT sometimes returns for "Jarvis"
+_JARVIS_VARIANTS = r"(?:jarvis|jarves|jarviz|jarvys|jervis|javis|garvis|jarvus)"
 WAKE_WORD_PATTERN = re.compile(
-    r"^(?:(?:hey|hi|ok|okay|yo|hello)\s+)?(?:jarvis|jarves|jarviz|jarvys|jervis|javis|garvis|jarvus)\b[\s,.:!?-]*",
+    rf"^(?:(?:hey|hi|ok|okay|yo|hello)\s+)?{_JARVIS_VARIANTS}\b[\s,.:!?-]*",
+    re.IGNORECASE,
+)
+WAKE_WORD_ANYWHERE = re.compile(
+    rf"\b(?:(?:hey|hi|ok|okay|yo|hello)\s+)?{_JARVIS_VARIANTS}\b[\s,.:!?-]*",
     re.IGNORECASE,
 )
 
 
 def extract_wake_command(transcript: str) -> tuple[bool, str]:
-    """Return (wake_word_detected, trailing_command) for a transcript."""
+    """Return (wake_word_detected, command) for a transcript mentioning 'Jarvis'."""
     cleaned = transcript.strip()
     if not cleaned:
         return False, ""
@@ -37,14 +42,14 @@ def extract_wake_command(transcript: str) -> tuple[bool, str]:
     if match:
         return True, cleaned[match.end() :].strip()
 
-    # Also catch wake word spoken slightly after a filler word (e.g. "um hey jarvis ...")
-    mid_match = re.search(
-        r"\b(?:hey|hi|ok|okay|yo)\s+(?:jarvis|jarves|jarviz|jarvys|jervis|javis|garvis|jarvus)\b[\s,.:!?-]*",
-        cleaned,
-        re.IGNORECASE,
-    )
+    # Catch "Jarvis" anywhere in the phrase (e.g., "um jarvis open chrome" or "open chrome jarvis")
+    mid_match = WAKE_WORD_ANYWHERE.search(cleaned)
     if mid_match:
-        return True, cleaned[mid_match.end() :].strip()
+        trailing = cleaned[mid_match.end() :].strip()
+        if trailing:
+            return True, trailing
+        leading = cleaned[: mid_match.start()].strip(" ,.:!?-")
+        return True, leading
 
     return False, ""
 
@@ -145,13 +150,13 @@ class VoiceListener:
         self,
         max_wait_seconds: float | None = None,
         max_record_seconds: float = 12.0,
-        silence_seconds: float = 0.65,
+        silence_seconds: float = 0.40,
     ) -> bytes | None:
         """Block until speech is detected, record until silence, and return PCM bytes."""
         if not self._calibrated:
             self.calibrate()
 
-        pre_roll: deque[np.ndarray] = deque(maxlen=3)  # 0.3s before trigger
+        pre_roll: deque[np.ndarray] = deque(maxlen=5)  # 0.25s before trigger
         recorded: list[np.ndarray] = []
 
         speaking = False
@@ -201,7 +206,7 @@ class VoiceListener:
                         break
 
         # Filter out tiny clicks/coughs
-        if voiced_chunks < 2 or not recorded:
+        if voiced_chunks < 3 or not recorded:
             return None
 
         return np.concatenate(recorded, axis=0).tobytes()

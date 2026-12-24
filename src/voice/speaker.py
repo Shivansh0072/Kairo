@@ -9,17 +9,20 @@ from __future__ import annotations
 
 import asyncio
 import ctypes
+import hashlib
 import os
 import tempfile
 import uuid
 
 from src import config
 
+CACHE_DIR = os.path.join(tempfile.gettempdir(), "jarvis_tts_cache")
+
 
 def _play_mp3_windows(file_path: str) -> None:
     """Play an MP3 file silently on Windows using winmm MCI."""
     winmm = ctypes.windll.winmm
-    alias = f"kairo_tts_{uuid.uuid4().hex[:8]}"
+    alias = f"jarvis_tts_{uuid.uuid4().hex[:8]}"
     mci = winmm.mciSendStringW
 
     open_cmd = f'open "{file_path}" type mpegvideo alias {alias}'
@@ -29,6 +32,14 @@ def _play_mp3_windows(file_path: str) -> None:
         mci(f"play {alias} wait", None, 0, None)
     finally:
         mci(f"close {alias}", None, 0, None)
+
+
+def _cache_path(text: str) -> str:
+    """Return deterministic temp cache path for a (voice, rate, pitch, text) tuple."""
+    os.makedirs(CACHE_DIR, exist_ok=True)
+    key = f"{config.VOICE_NAME}|{config.VOICE_RATE}|{config.VOICE_PITCH}|{text.strip().lower()}"
+    digest = hashlib.sha256(key.encode("utf-8")).hexdigest()[:24]
+    return os.path.join(CACHE_DIR, f"{digest}.mp3")
 
 
 async def _synthesize_edge_tts(text: str, output_path: str) -> None:
@@ -44,18 +55,23 @@ async def _synthesize_edge_tts(text: str, output_path: str) -> None:
 
 
 def _speak_edge(text: str) -> None:
-    temp_path = os.path.join(
-        tempfile.gettempdir(), f"kairo_{uuid.uuid4().hex[:8]}.mp3"
-    )
+    cached_mp3 = _cache_path(text)
+    if os.path.exists(cached_mp3) and os.path.getsize(cached_mp3) > 0:
+        _play_mp3_windows(cached_mp3)
+        return
+
+    tmp_path = f"{cached_mp3}.{uuid.uuid4().hex[:6]}.tmp"
     try:
-        asyncio.run(asyncio.wait_for(_synthesize_edge_tts(text, temp_path), timeout=15.0))
-        _play_mp3_windows(temp_path)
+        asyncio.run(asyncio.wait_for(_synthesize_edge_tts(text, tmp_path), timeout=15.0))
+        os.replace(tmp_path, cached_mp3)
     finally:
-        if os.path.exists(temp_path):
+        if os.path.exists(tmp_path):
             try:
-                os.remove(temp_path)
+                os.remove(tmp_path)
             except OSError:
                 pass
+
+    _play_mp3_windows(cached_mp3)
 
 
 def _speak_offline(text: str) -> None:

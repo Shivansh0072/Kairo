@@ -18,7 +18,7 @@ Kairo/
 │   ├── main.py                  # Entry point & interactive loop
 │   ├── config.py                # Settings, app aliases, ms-settings URIs
 │   ├── voice/
-│   │   ├── listener.py          # Phase 3: Mic VAD + wake word ('Hey Jarvis') + STT
+│   │   ├── listener.py          # Phase 3: Mic VAD + wake word ('Jarvis') + STT
 │   │   └── speaker.py           # Neural TTS (edge-tts) + offline fallback (pyttsx3)
 │   ├── actions/
 │   │   ├── system_control.py    # OS control: apps, windows, tabs, volume, settings, mouse/keys
@@ -47,7 +47,7 @@ Kairo/
   - Automatic fallback to Phase 1 router if `GEMINI_API_KEY` is not set
 - [x] **Phase 3 — Hands-Free Voice Input**
   - Auto-calibrated microphone listener (`sounddevice` + `SpeechRecognition`)
-  - Continuous wake-word mode (*"Hey Jarvis ..."*), Push-to-Talk (`--ptt`), and Text mode (`--text`)
+  - Continuous wake-word mode (*"Jarvis ..."*), Push-to-Talk (`--ptt`), and Text mode (`--text`)
 - [ ] **Phase 4 — HUD, Vision & Deep Automation**
   - Floating always-on-top status orb (Idle / Listening / Thinking / Speaking)
   - Screen capture + Gemini vision clicking for unfamiliar apps
@@ -78,7 +78,8 @@ Kairo/
 
 4. **Run Jarvis:**
    ```powershell
-   python -m src.main         # Hands-free wake-word mode ("Hey Jarvis ...")
+   python -m src.main         # Continuous hands-free mode (say 'go to sleep' to pause, 'Jarvis' to wake)
+   python -m src.main --wake  # Always require saying 'Jarvis' before commands
    python -m src.main --ptt   # Push-to-talk (press Enter to speak)
    python -m src.main --text  # Typed text mode
    ```

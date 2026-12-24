@@ -141,13 +141,61 @@ TOOL_DECLARATIONS: list[dict[str, Any]] = [
     {
         "type": "function",
         "name": "search_web",
-        "description": "Search Google in a new browser tab.",
+        "description": "Search Google in a new browser tab. Do NOT use this when the user asks to search inside YouTube — use search_youtube instead.",
         "parameters": {
             "type": "object",
             "properties": {
                 "query": {"type": "string", "description": "Search query."}
             },
             "required": ["query"],
+        },
+    },
+    {
+        "type": "function",
+        "name": "search_youtube",
+        "description": "Search YouTube directly in a single new tab. Always use this when the user asks to search YouTube, find a channel/video, or open YouTube and search for something.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "query": {"type": "string", "description": "YouTube search query or channel name."}
+            },
+            "required": ["query"],
+        },
+    },
+    {
+        "type": "function",
+        "name": "scroll_page",
+        "description": "Scroll the currently active window up, down, to the top, or to the bottom.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "direction": {
+                    "type": "string",
+                    "enum": ["up", "down", "top", "bottom"],
+                    "description": "Scroll direction.",
+                },
+                "clicks": {
+                    "type": "integer",
+                    "description": "Scroll amount (default 5).",
+                },
+            },
+            "required": ["direction"],
+        },
+    },
+    {
+        "type": "function",
+        "name": "media_control",
+        "description": "Control media playback (play/pause, next track, previous track).",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "enum": ["playpause", "next", "previous"],
+                    "description": "Playback control action.",
+                }
+            },
+            "required": ["action"],
         },
     },
     {
@@ -240,6 +288,9 @@ AVAILABLE_FUNCTIONS: dict[str, Callable[..., str]] = {
     "set_brightness": sysctl.set_brightness,
     "open_url": sysctl.open_url,
     "search_web": sysctl.search_web,
+    "search_youtube": sysctl.search_youtube,
+    "scroll_page": sysctl.scroll_page,
+    "media_control": sysctl.media_control,
     "close_tab": sysctl.close_tab,
     "switch_tab": sysctl.switch_tab,
     "type_text": sysctl.type_text,
